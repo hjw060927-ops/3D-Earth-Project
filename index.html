@@ -1,0 +1,141 @@
+
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3D Earth Project</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+    <div class="container">
+        <header>
+            <h1>3D EARTH</h1>
+            <p>Earth Rotation & Terrain Visualization</p>
+        </header>
+
+        <main>
+            <div class="canvas-container">
+                <canvas id="gl-canvas" width="800" height="800"></canvas>
+            </div>
+
+            <div class="controls">
+                <div class="control-group">
+                    <h3>Rotation Control</h3>
+
+                    <button id="pauseButton">
+                        회전 정지
+                    </button>
+
+                    <button id="slowButton">
+                        속도 감소
+                    </button>
+
+                    <button id="fastButton">
+                        속도 증가
+                    </button>
+                </div>
+
+                <div class="control-group">
+                    <h3>Lighting Control</h3>
+
+                    <button id="lightLeftButton">
+                        빛 왼쪽
+                    </button>
+
+                    <button id="lightRightButton">
+                        빛 오른쪽
+                    </button>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script id="vertex-shader" type="x-shader/x-vertex">
+        attribute vec4 vPosition;
+        attribute vec4 vNormal;
+        attribute vec2 vTexCoord;
+        uniform mat4 modelViewMatrix;
+        uniform mat4 projectionMatrix;
+        uniform mat3 normalMatrix;
+        varying vec3 N;
+        varying vec3 E;
+        varying vec2 fTexCoord;
+
+        void main()
+        {
+            vec3 pos = (modelViewMatrix * vPosition).xyz;
+
+            N = normalize(normalMatrix * vNormal.xyz);
+
+            E = -normalize(pos);
+
+            fTexCoord = vTexCoord;
+
+            gl_Position =
+                projectionMatrix * modelViewMatrix * vPosition;
+        }
+    </script>
+
+    <script id="fragment-shader" type="x-shader/x-fragment">
+        precision mediump float;
+
+        uniform sampler2D earthTexture;
+        uniform vec3 lightDirection;
+
+        uniform vec4 ambientProduct;
+        uniform vec4 diffuseProduct;
+        uniform vec4 specularProduct;
+
+        uniform float shininess;
+
+        varying vec3 N;
+        varying vec3 E;
+        varying vec2 fTexCoord;
+
+        void main()
+        {
+            vec3 normal = normalize(N);
+            vec3 L = normalize(lightDirection);
+            vec3 V = normalize(E);
+
+            vec3 H = normalize(L + V);
+
+            float Kd = max(dot(L, normal), 0.0);
+
+            float Ks = 0.0;
+
+            if (Kd > 0.0) {
+                Ks = pow(
+                    max(dot(normal, H), 0.0),
+                    shininess
+                );
+            }
+            vec4 earthColor = texture2D(
+                earthTexture,
+                fTexCoord
+            );
+            vec3 baseColor = pow(
+                max(earthColor.rgb, vec3(0.001)),
+                vec3(0.65)
+            );
+            vec3 lighting =
+                ambientProduct.rgb +
+                diffuseProduct.rgb * Kd;
+            lighting = max(
+                lighting,
+                vec3(0.75)
+            );
+            vec3 finalColor =
+                baseColor * lighting +
+                specularProduct.rgb * Ks;
+            finalColor = min(finalColor, vec3(1.0));
+            gl_FragColor = vec4(finalColor, 1.0);
+        }
+    </script>
+
+    <script src="earth.js"></script>
+</body>
+</html>
