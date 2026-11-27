@@ -471,7 +471,7 @@ function loadEarthTexture() {
 
             resolve();
         };
-        image.src = "images/earth-texture.jpg";
+        image.src = "earth-texture.jpg";
     });
 }
 
